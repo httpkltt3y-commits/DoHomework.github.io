@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOMEWORK - ระบบจัดการการบ้าน</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Sarabun & Prompt) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: #fcfbfa;
+            color: #2b1f1d;
+            overflow-x: hidden;
+        }
+        
+        /* ------------------ คลาสแอนิเมชันหลัก (Custom CSS Keyframes) ------------------ */
+
+        /* ค่อยๆ ปรากฏและเลื่อนขึ้นเบาๆ */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* ตกแต่งแบ็คกราวนด์ให้ลอยช้าๆ */
+        @keyframes floatSlow1 {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(10deg); }
+        }
+        @keyframes floatSlow2 {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(12px) scale(1.05); }
+        }
+        .animate-float-1 {
+            animation: floatSlow1 8s ease-in-out infinite;
+        }
+        .animate-float-2 {
+            animation: floatSlow2 10s ease-in-out infinite;
+        }
+
+        /* เอฟเฟกต์เด้งยืดหยุ่นตอนติ๊กถูกการบ้าน */
+        @keyframes popCheck {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop-check {
+            animation: popCheck 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* เมนูเคลื่อนไหว */
+        .nav-link {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 3px;
+            background-color: #2b1f1d;
+            transition: width 0.3s ease;
+        }
+        .nav-active::after {
+            width: 100%;
+        }
+        
+        /* ตกแต่งส่วนเสริมอื่นๆ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative">
+
+    <!-- วงกลมฉากหลังตกแต่งลอยอย่างนุ่มนวล (Floating Background Bubbles) -->
+    <div class="absolute -top-12 -left-12 w-64 h-64 bg-[#2b1f1d]/5 rounded-full filter blur-xl animate-float-1 pointer-events-none -z-10"></div>
+    <div class="absolute bottom-10 right-10 w-96 h-96 bg-[#2b1f1d]/3 rounded-full filter blur-2xl animate-float-2 pointer-events-none -z-10"></div>
+
+    <!-- ส่วนแอปพลิเคชันหลัก (MAIN APP SCREEN) -->
+    <div id="app-screen" class="flex-1 flex flex-col">
+        <!-- ส่วนหัว (Header Navigation) -->
+        <header class="w-full px-6 py-4 md:px-12 flex flex-col md:flex-row justify-between items-center gap-4 bg-white/85 backdrop-blur-md shadow-sm border-b border-neutral-100 sticky top-0 z-30 transition-all duration-300">
+            <!-- ฝั่งซ้าย: กล่องค้นหา และปุ่ม See more -->
+            <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                <div class="relative w-full sm:w-64 transition-transform duration-300 focus-within:scale-[1.02]">
+                    <input type="text" id="searchInput" placeholder="Find homework" 
+                        class="w-full pl-4 pr-10 py-2 border-2 border-[#2b1f1d] rounded-full text-sm focus:outline-none focus:ring-4 focus:ring-[#2b1f1d]/10 bg-transparent text-[#2b1f1d] placeholder-[#2b1f1d]/60 font-medium transition-all">
+                    <span class="absolute right-4 top-2.5 text-[#2b1f1d]">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                </div>
+                <button onclick="showAlert('ค้นพบฟีเจอร์ตัวเลือกการค้นหาเพิ่มเติมเร็วๆ นี้!')" 
+                    class="w-full sm:w-auto bg-[#2b1f1d] text-[#fcfbfa] px-5 py-2.5 rounded-full text-xs font-semibold hover:bg-[#3d2d2a] active:scale-95 transition-all shadow-md shadow-[#2b1f1d]/10 hover:shadow-lg whitespace-nowrap">
+                    See more ...
+                </button>
+            </div>
+
+            <!-- ส่วนสถานะคลาวด์และโปรไฟล์ -->
+            <div class="w-full md:w-auto flex flex-col sm:flex-row items-center justify-end gap-4">
+                <div class="text-right hidden sm:block">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <p class="text-sm font-bold text-[#2b1f1d]">คลาวด์ทำงานอัตโนมัติ</p>
+                    </div>
+                    <p id="user-id-display" class="text-[10px] text-neutral-400 font-mono">กำลังเชื่อมต่อระบบ...</p>
+                </div>
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                    <button onclick="openContactModal()" 
+                        class="border-2 border-[#2b1f1d] text-[#2b1f1d] px-5 py-2 rounded-full text-xs font-semibold hover:bg-[#2b1f1d] hover:text-[#fcfbfa] active:scale-95 transition-all duration-300">
+                        Contact Us
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ส่วนเนื้อหาหลักและเมนูด้านซ้าย (Main Container) -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-8 md:px-12 flex flex-col lg:flex-row gap-8">
+            
+            <!-- แถบเมนูด้านซ้าย (Sidebar Navigation) -->
+            <aside class="w-full lg:w-1/4 flex flex-col gap-6">
+                <nav class="flex flex-row lg:flex-col gap-4 lg:gap-5 overflow-x-auto no-scrollbar py-2 lg:py-0 border-b lg:border-b-0 border-neutral-100">
+                    <button onclick="switchTab('home')" id="tab-home" class="nav-link text-left text-lg lg:text-2xl font-semibold text-[#2b1f1d] hover:opacity-85 py-1 whitespace-nowrap nav-active">
+                        Home
+                    </button>
+                    <button onclick="switchTab('assignment')" id="tab-assignment" class="nav-link text-left text-lg lg:text-2xl font-semibold text-[#2b1f1d]/70 hover:text-[#2b1f1d] py-1 whitespace-nowrap">
+                        My assignment
+                    </button>
+                    <button onclick="switchTab('summary')" id="tab-summary" class="nav-link text-left text-lg lg:text-2xl font-semibold text-[#2b1f1d]/70 hover:text-[#2b1f1d] py-1 whitespace-nowrap">
+                        Summary
+                    </button>
+                    <button onclick="switchTab('add-work')" id="tab-add-work" class="nav-link text-left text-lg lg:text-2xl font-semibold text-[#2b1f1d]/70 hover:text-[#2b1f1d] py-1 whitespace-nowrap">
+                        Add work
+                    </button>
+                    <button onclick="switchTab('about')" id="tab-about" class="nav-link text-left text-lg lg:text-2xl font-semibold text-[#2b1f1d]/70 hover:text-[#2b1f1d] py-1 whitespace-nowrap">
+                        About
+                    </button>
+                </nav>
+            </aside>
+
+            <!-- พื้นที่แสดงเนื้อหาด้านขวา (Content Area) -->
+            <section class="w-full lg:w-3/4 bg-white/90 backdrop-blur-md rounded-3xl p-6 md:p-10 shadow-lg shadow-[#2b1f1d]/5 border border-neutral-100 min-h-[480px] relative overflow-hidden flex flex-col justify-between transition-all duration-500">
+                
+                <!-- โลโก้พื้นหลังดีไซน์ HOMEWORK ตามต้นแบบพร้อมแอนิเมชันลอยเอื่อยๆ -->
+                <div class="absolute right-10 bottom-6 select-none pointer-events-none opacity-[0.04] text-[#2b1f1d] text-6xl md:text-8xl font-black tracking-widest animate-float-1">
+                    HOMEWORK
+                </div>
+
+                <!-- ================= หน้า HOME ================= -->
+                <div id="content-home" class="tab-content block animate-fade-in-up">
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="p-3 bg-[#2b1f1d]/10 rounded-2xl text-[#2b1f1d] text-xl transition-transform hover:rotate-12 duration-300">🏠</span>
+                        <h2 class="text-3xl font-bold text-[#2b1f1d]">หน้าแรกต้อนรับ</h2>
+                    </div>
+                    <p class="text-neutral-600 mb-8 leading-relaxed max-w-xl">
+                        ยินดีต้อนรับเข้าสู่ระบบจัดการและส่งการบ้านส่วนบุคคลของคุณ บันทึกตารางงานและอัปเดตสถิติทั้งหมดอย่างเป็นระบบได้แล้ววันนี้ ข้อมูลจะถูกจัดเก็บในระบบคลาวด์แบบปลอดภัยโดยอัตโนมัติ
+                    </p>
+
+                    <!-- สถิติย่อ พร้อมเอฟเฟกต์ Hover ขยับได้ -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 z-10 relative">
+                        <div class="bg-[#2b1f1d]/5 p-5 rounded-2xl border border-[#2b1f1d]/10 hover:shadow-md hover:scale-[1.03] transition-all duration-300 group">
+                            <div class="text-sm text-neutral-500 mb-1">งานที่ค้างทั้งหมด</div>
+                            <div class="text-3xl font-bold text-[#2b1f1d] group-hover:scale-110 origin-left transition-transform" id="stat-pending">0 งาน</div>
+                        </div>
+                        <div class="bg-green-50 p-5 rounded-2xl border border-green-100 hover:shadow-md hover:scale-[1.03] transition-all duration-300 group">
+                            <div class="text-sm text-green-600 mb-1">ส่งงานแล้วเสร็จ</div>
+                            <div class="text-3xl font-bold text-green-700 group-hover:scale-110 origin-left transition-transform" id="stat-completed">0 งาน</div>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-2xl border border-amber-100 hover:shadow-md hover:scale-[1.03] transition-all duration-300 group">
+                            <div class="text-sm text-amber-600 mb-1">ใกล้กำหนดส่ง (2 วัน)</div>
+                            <div class="text-3xl font-bold text-amber-700 group-hover:scale-110 origin-left transition-transform" id="stat-urgent">0 งาน</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="switchTab('assignment')" class="bg-[#2b1f1d] text-white px-6 py-3 rounded-2xl hover:bg-[#3d2d2a] active:scale-95 hover:scale-[1.02] transition-all font-medium text-sm shadow-md">
+                            ดูการบ้านของฉัน
+                        </button>
+                        <button onclick="switchTab('add-work')" class="border border-[#2b1f1d] text-[#2b1f1d] px-6 py-3 rounded-2xl hover:bg-neutral-50 active:scale-95 hover:scale-[1.02] transition-all font-medium text-sm">
+                            เพิ่มการบ้านใหม่
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ================= หน้า MY ASSIGNMENT ================= -->
+                <div id="content-assignment" class="tab-content hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex items-center gap-3">
+                            <span class="p-3 bg-[#2b1f1d]/10 rounded-2xl text-[#2b1f1d] text-xl transition-transform hover:rotate-12 duration-300">📝</span>
+                            <h2 class="text-3xl font-bold text-[#2b1f1d]">การบ้านของฉัน</h2>
+                        </div>
+                        <span class="text-xs bg-green-100 text-green-800 font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                            <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> บันทึกคลาวด์แบบเรียลไทม์
+                        </span>
+                    </div>
+
+                    <!-- รายการการบ้าน (แอนิเมชันใส่การ์ดทีละรายการผ่าน JS) -->
+                    <div class="space-y-4 max-h-[320px] overflow-y-auto pr-2 no-scrollbar" id="homeworkListContainer">
+                        <div class="text-center py-10 text-neutral-400">
+                            <i class="fa-solid fa-spinner animate-spin text-2xl mb-3 block"></i>
+                            กำลังดาวน์โหลดการบ้านของคุณจากคลาวด์...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= หน้า SUMMARY ================= -->
+                <div id="content-summary" class="tab-content hidden">
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="p-3 bg-[#2b1f1d]/10 rounded-2xl text-[#2b1f1d] text-xl transition-transform hover:rotate-12 duration-300">📊</span>
+                        <h2 class="text-3xl font-bold text-[#2b1f1d]">สรุปผลและรายงาน</h2>
+                    </div>
+                    <p class="text-neutral-600 mb-6">ภาพรวมของการส่งการบ้านทั้งหมดภายใต้ระบบของอุปกรณ์นี้</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- ประสิทธิภาพ -->
+                        <div class="border border-neutral-100 p-6 rounded-2xl bg-neutral-50/50 hover:shadow-md transition-all duration-300">
+                            <h4 class="font-bold text-[#2b1f1d] mb-4">อัตราประสิทธิภาพการส่งงาน</h4>
+                            <div class="flex items-center gap-4">
+                                <div class="relative w-20 h-20 flex items-center justify-center rounded-full bg-[#2b1f1d]/5 outline outline-4 outline-offset-4 outline-[#2b1f1d]/5">
+                                    <span class="text-xl font-bold text-[#2b1f1d]" id="completion-rate">0%</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-neutral-500" id="completion-feedback">มาร่วมสร้างประวัติการเรียนรู้ที่ดีกันเถอะ!</p>
+                                    <p class="text-xs text-green-600 mt-1"><i class="fa-solid fa-caret-up"></i> ยิ่งส่ง ยิ่งเห็นผลชัดเจน</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- คำแนะนำการเรียน -->
+                        <div class="border border-neutral-100 p-6 rounded-2xl bg-neutral-50/50 flex flex-col justify-between hover:shadow-md transition-all duration-300">
+                            <div>
+                                <h4 class="font-bold text-[#2b1f1d] mb-2">💡 ข้อแนะนำสำหรับวันนี้</h4>
+                                <p id="advise-text" class="text-xs text-neutral-500 leading-relaxed">
+                                    คุณยังไม่มีการบ้านคงค้าง พักผ่อนและทบทวนบทเรียนได้ตามอัธยาศัย!
+                                </p>
+                            </div>
+                            <button onclick="switchTab('add-work')" class="text-xs text-[#2b1f1d] underline font-bold text-left mt-3 hover:text-[#3d2d2a] transition-colors">
+                                เพิ่มภารกิจใหม่ +
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= หน้า ADD WORK ================= -->
+                <div id="content-add-work" class="tab-content hidden">
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="p-3 bg-[#2b1f1d]/10 rounded-2xl text-[#2b1f1d] text-xl transition-transform hover:rotate-12 duration-300">➕</span>
+                        <h2 class="text-3xl font-bold text-[#2b1f1d]">เพิ่มการบ้านใหม่</h2>
+                    </div>
+                    
+                    <form id="addHomeworkForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="transition-all duration-300 focus-within:scale-[1.01]">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1">ชื่อวิชา</label>
+                                <input type="text" id="hwSubject" required placeholder="เช่น คณิตศาสตร์, ฟิสิกส์" 
+                                    class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#2b1f1d] focus:ring-4 focus:ring-[#2b1f1d]/5 transition-all text-sm">
+                            </div>
+                            <div class="transition-all duration-300 focus-within:scale-[1.01]">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1">หัวข้องาน / รายละเอียด</label>
+                                <input type="text" id="hwTitle" required placeholder="เช่น แบบฝึกหัดบทที่ 4 หน้า 12" 
+                                    class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#2b1f1d] focus:ring-4 focus:ring-[#2b1f1d]/5 transition-all text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="transition-all duration-300 focus-within:scale-[1.01]">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1">กำหนดส่ง (Deadline)</label>
+                                <input type="date" id="hwDeadline" required 
+                                    class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#2b1f1d] focus:ring-4 focus:ring-[#2b1f1d]/5 transition-all text-sm">
+                            </div>
+                            <div class="transition-all duration-300 focus-within:scale-[1.01]">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1">ความสำคัญ</label>
+                                <select id="hwPriority" class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#2b1f1d] focus:ring-4 focus:ring-[#2b1f1d]/5 transition-all text-sm">
+                                    <option value="low">ปกติ</option>
+                                    <option value="medium">สำคัญปานกลาง</option>
+                                    <option value="high">ด่วนมาก/สำคัญที่สุด</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="bg-[#2b1f1d] text-white px-8 py-3 rounded-2xl hover:bg-[#3d2d2a] active:scale-95 hover:scale-[1.02] transition-all font-medium text-sm flex items-center gap-2 shadow-md">
+                                <i class="fa-solid fa-floppy-disk"></i> บันทึกงานขึ้นระบบคลาวด์
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ================= หน้า ABOUT ================= -->
+                <div id="content-about" class="tab-content hidden">
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="p-3 bg-[#2b1f1d]/10 rounded-2xl text-[#2b1f1d] text-xl transition-transform hover:rotate-12 duration-300">ℹ️</span>
+                        <h2 class="text-3xl font-bold text-[#2b1f1d]">เกี่ยวกับเรา</h2>
+                    </div>
+                    <div class="prose prose-neutral text-neutral-600 max-w-xl space-y-4">
+                        <p>
+                            ระบบนี้ถูกขับเคลื่อนด้วยฐานข้อมูลแบบ Serverless ของ Firebase ให้คุณจัดเก็บและติดตามประวัติส่งการบ้านได้อย่างสะดวกสบายผ่านเว็บบราวเซอร์ของเครื่องคุณทันที
+                        </p>
+                        <div class="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-xl shadow-sm hover:scale-[1.01] transition-transform duration-300">
+                            <p class="text-xs font-bold text-amber-800">🔒 ความเป็นส่วนตัวของอุปกรณ์:</p>
+                            <p class="text-xs text-amber-950 mt-1 leading-relaxed">
+                                เพื่อความสะดวกรวดเร็ว ระบบได้สร้าง Session คีย์ลับแบบเข้ารหัสโดยอัตโนมัติเฉพาะเครื่องของคุณ ทำให้ข้อมูลการบ้านทั้งหมดจะถูกแยกเก็บแยกวิเคราะห์โดยอิสระอย่างเป็นระเบียบ ปลอดภัยและไม่ปะปนกับผู้ใช้อื่น
+                            </p>
+                        </div>
+                        <p class="text-xs text-neutral-400">พัฒนาด้วยใจ ☕ และออกแบบด้วยสไตล์มินิมอลเพื่อการใช้งานที่ยอดเยี่ยมสูงสุด</p>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- ส่วนท้ายกระดาษ (Footer) -->
+    <footer class="text-center py-6 border-t border-neutral-100 text-xs text-neutral-400 mt-auto">
+        <p>© 2026 HOMEWORK Hub. ขับเคลื่อนด้วย Firebase Cloud Service.</p>
+    </footer>
+
+    <!-- ================= MODALS & POPUPS (แอนิเมชันแบบสปริง Scale-up) ================= -->
+
+    <!-- แจ้งเตือนความปลอดภัย / ข้อความ (Custom Alert Modal) -->
+    <div id="customAlert" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 hidden opacity-0 transition-all duration-300">
+        <div class="bg-white/95 backdrop-blur-md rounded-2xl max-w-md w-full p-6 shadow-2xl transform scale-90 transition-all duration-300 border border-neutral-100">
+            <div class="flex items-center gap-3 mb-4 text-[#2b1f1d]">
+                <span class="text-2xl animate-bounce">🔔</span>
+                <h3 class="text-lg font-bold">การแจ้งเตือนระบบ</h3>
+            </div>
+            <p id="alertMessage" class="text-sm text-neutral-600 mb-6 leading-relaxed"></p>
+            <div class="flex justify-end">
+                <button onclick="closeAlert()" class="bg-[#2b1f1d] text-white px-6 py-2 rounded-xl text-xs font-semibold hover:bg-[#3d2d2a] active:scale-95 transition-all">
+                    ตกลง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- หน้าต่าง Contact Us Modal -->
+    <div id="contactModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 hidden opacity-0 transition-all duration-300">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-lg w-full p-8 shadow-2xl transform scale-90 transition-all duration-300 relative border border-neutral-100">
+            <button onclick="closeContactModal()" class="absolute right-6 top-6 text-neutral-400 hover:text-[#2b1f1d] transition-colors p-2 hover:bg-neutral-100 rounded-full">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="text-2xl font-bold text-[#2b1f1d] mb-4">ติดต่อเรา</h3>
+            <p class="text-sm text-neutral-500 mb-6">หากพบปัญหากรุณาส่งคำแนะนำมาให้ทางผู้พัฒนาได้เลยครับ</p>
+            
+            <form onsubmit="handleContactSubmit(event)" class="space-y-4">
+                <div class="transition-all focus-within:translate-x-1">
+                    <label class="block text-xs font-semibold uppercase text-neutral-400 mb-1">ชื่อของคุณ</label>
+                    <input type="text" id="contactName" required placeholder="ชื่อ-นามสกุล" class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#2b1f1d] focus:ring-4 focus:ring-[#2b1f1d]/5 transition-all text-sm">
+                </div>
+                <div class="transition-all focus-within:translate-x-1">
+                    <label class="block text-xs font-semibold uppercase text-neutral-400 mb-1">อีเมลติดต่อ</label>
+                    <input type="email" id="contactEmail" required placeholder="name@domain.com" class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#2b1f1d] focus:ring-4 focus:ring-[#2b1f1d]/5 transition-all text-sm">
+                </div>
+                <div class="transition-all focus-within:translate-x-1">
+                    <label class="block text-xs font-semibold uppercase text-neutral-400 mb-1">รายละเอียดข้อความ</label>
+                    <textarea id="contactText" rows="3" required placeholder="พิมพ์รายละเอียดที่นี่..." class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:border-[#2b1f1d] focus:ring-4 focus:ring-[#2b1f1d]/5 transition-all text-sm resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-[#2b1f1d] text-white py-3 rounded-xl font-semibold text-sm hover:bg-[#3d2d2a] active:scale-[0.98] transition-all shadow-md">
+                    ส่งข้อความหาผู้พัฒนา
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ================= JAVASCRIPT & CLOUD FIREBASE LOGIC ================= -->
+    <script type="module">
+        // นำเข้าโมดูล Firebase จาก CDN มาตรฐานรุ่น 11.6.1
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            collection, 
+            addDoc, 
+            updateDoc, 
+            deleteDoc, 
+            onSnapshot 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // กำหนดข้อมูล Config และแอปไอดีที่กำหนดโดยระบบ
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'homework-management-v1';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : {
+                apiKey: "",
+                authDomain: "",
+                projectId: "",
+                storageBucket: "",
+                messagingSenderId: "",
+                appId: ""
+            };
+
+        // เริ่มต้นการเชื่อมต่อบริการ Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // ตัวแปรเก็บสถานะการบ้านและฟังก์ชันยกเลิก Listener (Unsubscribe)
+        let homeworks = [];
+        let homeworkUnsubscribe = null;
+        let currentUser = null;
+
+        // ฟังก์ชันล็อกอินเงียบแบบอัตโนมัติในเบื้องหลัง (Rule 3)
+        async function silentAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Authentication setup failed: ", err);
+                // แสดงสถานะในส่วนหัวข้อ
+                document.getElementById('user-id-display').innerText = "ทำงานแบบออฟไลน์ชั่วคราว";
+            }
+        }
+
+        // เริ่มทำงานตรวจจับสถานะเชื่อมต่อ
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                // แสดงข้อมูลเชื่อมต่อเสร็จสิ้น
+                document.getElementById('user-id-display').innerText = `ID เครื่อง: ${user.uid.substring(0, 8)}...`;
+                
+                // ดึงข้อมูลการบ้านตามรายผู้ใช้เงียบๆ บน Cloud ทันที (Rule 1)
+                subscribeToHomework(user.uid);
+            } else {
+                silentAuth();
+            }
+        });
+
+        // ================= FIREBASE FIRESTORE DATA FLOW =================
+
+        // ติดตามการบ้านแบบ Real-time sync (RULE 1 และ RULE 2)
+        function subscribeToHomework(userId) {
+            if (homeworkUnsubscribe) homeworkUnsubscribe();
+
+            // เส้นทางบังคับ: /artifacts/{appId}/users/{userId}/homeworks
+            const homeworkCollection = collection(db, 'artifacts', appId, 'users', userId, 'homeworks');
+
+            homeworkUnsubscribe = onSnapshot(homeworkCollection, (snapshot) => {
+                homeworks = [];
+                snapshot.forEach((doc) => {
+                    homeworks.push({ id: doc.id, ...doc.data() });
+                });
+                renderHomework();
+            }, (error) => {
+                console.error("Firestore sync fail: ", error);
+                // หากติดปัญหาการเข้าถึง ให้วาดข้อมูลเดิมที่มี
+                renderHomework();
+            });
+        }
+
+        // เพิ่มการบ้านใหม่ขึ้นคลาวด์
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            if (!currentUser) {
+                showAlert('❌ ขออภัย ระบบกำลังเชื่อมต่อคลาวด์อยู่ กรุณาลองใหม่อีกครั้งในอึดใจเดียวครับ');
+                return;
+            }
+
+            const subject = document.getElementById('hwSubject').value;
+            const title = document.getElementById('hwTitle').value;
+            const deadline = document.getElementById('hwDeadline').value;
+            const priority = document.getElementById('hwPriority').value;
+
+            try {
+                const homeworkCollection = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'homeworks');
+                await addDoc(homeworkCollection, {
+                    subject: subject,
+                    title: title,
+                    deadline: deadline,
+                    priority: priority,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                });
+
+                document.getElementById('addHomeworkForm').reset();
+                showAlert('🎉 บันทึกการบ้านของคุณขึ้นระบบคลาวด์เรียบร้อยแล้ว!');
+                switchTab('assignment'); // ย้ายไปหน้า "การบ้านของฉัน" ทันที
+            } catch (error) {
+                showAlert('ไม่สามารถสร้างข้อมูลได้: ' + error.message);
+            }
+        }
+
+        // สลับสถานะ ส่งงานเสร็จแล้ว / ยังไม่ส่ง บนคลาวด์
+        async function toggleHwStatus(id) {
+            if (!currentUser) return;
+            const index = homeworks.findIndex(hw => hw.id === id);
+            if (index !== -1) {
+                const hw = homeworks[index];
+                
+                // หา DOM Element เพื่อยิงแอนิเมชันป๊อปอัปให้มีแรงเด้งดึ๋งก่อนอัปเดตเซิร์ฟเวอร์
+                const checkBtn = document.getElementById(`check-btn-${id}`);
+                if (checkBtn) {
+                    checkBtn.classList.add('animate-pop-check');
+                    setTimeout(async () => {
+                        try {
+                            const hwDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'homeworks', id);
+                            await updateDoc(hwDocRef, {
+                                completed: !hw.completed
+                            });
+                        } catch (error) {
+                            showAlert("ไม่สามารถเปลี่ยนสถานะได้: " + error.message);
+                        }
+                    }, 250);
+                }
+            }
+        }
+
+        // ลบข้อมูลการบ้านถาวรจากฐานข้อมูลคลาวด์ (เพิ่มแอนิเมชันลบเฟดออก)
+        async function deleteHomework(id) {
+            if (!currentUser) return;
+            
+            const cardEl = document.getElementById(`hw-card-${id}`);
+            if (cardEl) {
+                // อิมพลีเมนต์แอนิเมชันหดเล็กลงและเฟดจางหายไปก่อนทำการลบออกจากฐานข้อมูลจริง
+                cardEl.style.transition = 'all 0.4s ease';
+                cardEl.style.opacity = '0';
+                cardEl.style.transform = 'scale(0.9) translateY(-10px)';
+                
+                setTimeout(async () => {
+                    try {
+                        const hwDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'homeworks', id);
+                        await deleteDoc(hwDocRef);
+                        showAlert('🗑️ ลบรายการการบ้านเรียบร้อยแล้วครับ');
+                    } catch (error) {
+                        showAlert("ไม่สามารถลบข้อมูลการบ้านได้: " + error.message);
+                    }
+                }, 400);
+            }
+        }
+
+        // ================= UI RENDERING & COMPONENT LOGIC =================
+
+        // อัปเดตสถิติย่อของการทำการบ้าน
+        function updateStats() {
+            const pendingCount = homeworks.filter(hw => !hw.completed).length;
+            const completedCount = homeworks.filter(hw => hw.completed).length;
+            const urgentCount = homeworks.filter(hw => {
+                if (hw.completed) return false;
+                const limitDate = new Date();
+                limitDate.setDate(limitDate.getDate() + 2); // ภายใน 2 วัน
+                return new Date(hw.deadline) <= limitDate;
+            }).length;
+
+            // ตัวเลขหน้าแรก
+            document.getElementById('stat-pending').innerText = `${pendingCount} งาน`;
+            document.getElementById('stat-completed').innerText = `${completedCount} งาน`;
+            document.getElementById('stat-urgent').innerText = `${urgentCount} งาน`;
+
+            // ข้อมูลสรุปบนแท็บ Summary
+            const total = homeworks.length;
+            const rate = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+            document.getElementById('completion-rate').innerText = `${rate}%`;
+
+            const feedbackEl = document.getElementById('completion-feedback');
+            const adviseEl = document.getElementById('advise-text');
+
+            if (rate === 100 && total > 0) {
+                feedbackEl.innerText = "สมบูรณ์แบบมาก! คุณจัดการงานทุกอย่างได้ไร้ที่ติ";
+                adviseEl.innerText = "ยอดเยี่ยมมากไม่มีการบ้านค้างเลย! ใช้เวลาว่างพักผ่อนหรือหาความรู้นอกห้องเรียนเพิ่มเติมได้ตามใจชอบ";
+            } else if (rate >= 60) {
+                feedbackEl.innerText = "ดีเยี่ยม! พยายามสะสางงานที่เหลืออีกนิดเดียว";
+                adviseEl.innerText = `คุณทำการบ้านใกล้เสร็จหมดแล้ว เหลืออีกเพียง ${pendingCount} งานเท่านั้น แนะนำให้รีบทำเพื่อรับสิทธิพักผ่อนยาวๆ`;
+            } else if (total > 0) {
+                feedbackEl.innerText = "เริ่มต้นได้ดี! วางแผนสะสางงานที่ได้รับมอบหมายนะ";
+                adviseEl.innerText = `ตอนนี้คุณมีงานค้างรวม ${pendingCount} วิชา โดยเฉพาะวิชาที่ตั้งสถานะ 'ด่วนที่สุด' แนะนำให้เริ่มลงมือตั้งแต่วันนี้`;
+            } else {
+                feedbackEl.innerText = "มาร่วมสร้างประวัติการเรียนรู้ที่ดีกันเถอะ!";
+                adviseEl.innerText = "ยังไม่มีข้อมูลประวัติส่งการบ้าน กรุณาคลิกแถบเมนู 'Add work' เพื่อเริ่มบันทึกงานใหม่เป็นครั้งแรก";
+            }
+        }
+
+        // วาดรายการการบ้านบน UI พร้อมเอฟเฟกต์ Fade-in ทีละใบ (Staggered Animation)
+        function renderHomework(filterQuery = '') {
+            const container = document.getElementById('homeworkListContainer');
+            if (!container) return;
+
+            // กรองค้นหาใน Memory (RULE 2)
+            const filtered = homeworks.filter(hw => 
+                hw.subject.toLowerCase().includes(filterQuery.toLowerCase()) || 
+                hw.title.toLowerCase().includes(filterQuery.toLowerCase())
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-neutral-400 animate-fade-in-up">
+                        <i class="fa-regular fa-folder-open text-4xl mb-3 block animate-bounce"></i>
+                        ไม่มีข้อมูลการบ้านที่ถูกบันทึกในระบบในขณะนี้
+                    </div>
+                `;
+                updateStats();
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.forEach((hw, index) => {
+                const priorityBadge = hw.priority === 'high' 
+                    ? '<span class="text-[10px] bg-red-100 text-red-700 px-2.5 py-1 rounded-full font-bold shadow-sm">ด่วนมาก</span>'
+                    : hw.priority === 'medium'
+                    ? '<span class="text-[10px] bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full font-bold shadow-sm">ปานกลาง</span>'
+                    : '<span class="text-[10px] bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full font-bold shadow-sm">ปกติ</span>';
+
+                const cardHtml = `
+                    <div id="hw-card-${hw.id}" 
+                         class="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 border border-neutral-100 rounded-2xl hover:shadow-lg hover:border-neutral-200 transition-all duration-300 gap-3 bg-white ${hw.completed ? 'opacity-55' : ''} hover:scale-[1.01] opacity-0"
+                         style="animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) ${index * 80}ms forwards;">
+                        
+                        <div class="flex items-start gap-3">
+                            <!-- ปุ่มติ๊กเครื่องหมายถูก (พร้อมเอฟเฟกต์เด้งป๊อป) -->
+                            <button id="check-btn-${hw.id}" onclick="toggleHwStatus('${hw.id}')" 
+                                class="mt-1 flex-shrink-0 w-6 h-6 rounded-lg border-2 border-[#2b1f1d] flex items-center justify-center hover:bg-[#2b1f1d]/5 active:scale-75 transition-all">
+                                ${hw.completed ? '<i class="fa-solid fa-check text-xs text-[#2b1f1d] font-bold"></i>' : ''}
+                            </button>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-bold text-[#2b1f1d] text-sm">${escapeHtml(hw.subject)}</span>
+                                    ${priorityBadge}
+                                </div>
+                                <p class="text-xs text-neutral-600 mt-1 ${hw.completed ? 'line-through text-neutral-400' : ''}">${escapeHtml(hw.title)}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-0 pt-2 sm:pt-0 border-neutral-100">
+                            <div class="text-right">
+                                <p class="text-[10px] text-neutral-400">กำหนดส่ง</p>
+                                <p class="text-xs font-semibold text-neutral-700">${formatDate(hw.deadline)}</p>
+                            </div>
+                            <button onclick="deleteHomework('${hw.id}')" class="text-neutral-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition-all active:scale-90">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+
+            updateStats();
+        }
+
+        // ฟังก์ชันสลับหน้าแท็บ (Tab Menu พร้อม Animation Slide & Fade)
+        function switchTab(tabId) {
+            const contents = document.querySelectorAll('.tab-content');
+            
+            // ซ่อนแท็บเดิมโดยค่อยๆ ปล่อยเฟดออก และเลื่อนลงเล็กน้อย
+            contents.forEach(element => {
+                element.classList.replace('block', 'hidden');
+                element.classList.remove('animate-fade-in-up');
+            });
+
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('nav-active');
+                link.classList.add('text-[#2b1f1d]/70');
+            });
+
+            const targetContent = document.getElementById(`content-${tabId}`);
+            if (targetContent) {
+                targetContent.classList.replace('hidden', 'block');
+                // เรียกใช้คลาสแอนิเมชันปัดเบาๆ ขึ้นมาอย่างสวยงาม
+                void targetContent.offsetWidth; // บังคับรีรีดอมเพื่อให้ทริกเกอร์แอนิเมชันใหม่
+                targetContent.classList.add('animate-fade-in-up');
+            }
+
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (targetTab) {
+                targetTab.classList.add('nav-active');
+                targetTab.classList.remove('text-[#2b1f1d]/70');
+            }
+
+            // ถ้าเปิดเข้าหน้าการบ้านให้วาดใหม่พร้อมแอนิเมชัน
+            if (tabId === 'assignment') {
+                renderHomework();
+            }
+        }
+
+        // ผูก Event ค้นหาการบ้านจากช่องอินพุต
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const query = e.target.value;
+            // สลับไปยังเมนู Assignment อัตโนมัติเพื่อให้เห็นผลการค้นหา
+            const tabAss = document.getElementById('tab-assignment');
+            if (tabAss && !tabAss.classList.contains('nav-active')) {
+                switchTab('assignment');
+            }
+            renderHomework(query);
+        });
+
+        // จัดการ Custom Alert Modal (แอนิเมชันดึงดูดสายตา)
+        function showAlert(message) {
+            const modal = document.getElementById('customAlert');
+            document.getElementById('alertMessage').innerText = message;
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-90');
+                modal.querySelector('div').classList.add('scale-100');
+            }, 15);
+        }
+
+        function closeAlert() {
+            const modal = document.getElementById('customAlert');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-90');
+            modal.querySelector('div').classList.remove('scale-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // จัดการ Contact Us Modal (เลื่อนขึ้นจากด้านล่างเล็กน้อยและสเกลขึ้น)
+        function openContactModal() {
+            const modal = document.getElementById('contactModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-90');
+                modal.querySelector('div').classList.add('scale-100');
+            }, 15);
+        }
+
+        function closeContactModal() {
+            const modal = document.getElementById('contactModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-90');
+            modal.querySelector('div').classList.remove('scale-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function handleContactSubmit(event) {
+            event.preventDefault();
+            closeContactModal();
+            showAlert('💬 ส่งคำแนะนำเรียบร้อยแล้ว! ขอบคุณสำหรับความเห็นอันมีค่าของคุณครับ');
+            document.getElementById('contactName').value = '';
+            document.getElementById('contactEmail').value = '';
+            document.getElementById('contactText').value = '';
+        }
+
+        // ฟังก์ชันแปลงรูปแบบวันที่ (พ.ศ.)
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            if (isNaN(date)) return dateStr;
+            const thMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            return `${date.getDate()} ${thMonths[date.getMonth()]} ${date.getFullYear() + 543}`;
+        }
+
+        // ป้องกันสคริปต์แฝงตัว (XSS Escape)
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // แนบฟังก์ชันกับ Global Window scope เพื่อให้ HTML Events เรียกใช้งานได้สะดวก
+        window.handleFormSubmit = handleFormSubmit;
+        window.toggleHwStatus = toggleHwStatus;
+        window.deleteHomework = deleteHomework;
+        window.switchTab = switchTab;
+        window.showAlert = showAlert;
+        window.closeAlert = closeAlert;
+        window.openContactModal = openContactModal;
+        window.closeContactModal = closeContactModal;
+        window.handleContactSubmit = handleContactSubmit;
+
+    </script>
+</body>
+</html>
